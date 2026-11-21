@@ -80,3 +80,4 @@ weapon_injections:  # AGM-154B only works for AI
   7:
     - "{AGM-154B}"
     - "{BRU57_2*AGM-154B}"
+refueling_system: boom

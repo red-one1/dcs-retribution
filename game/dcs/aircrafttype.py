@@ -19,6 +19,7 @@ from game.ato import FlightType
 from game.data.units import UnitClass
 from game.dcs.aircraftproperties import PropertyDateGate
 from game.dcs.lasercodeconfig import LaserCodeConfig
+from game.dcs.refuelingsystem import RefuelingSystem
 from game.dcs.unittype import UnitType
 from game.persistency import user_custom_weapon_injections_dir
 from game.radio.channels import (
@@ -255,6 +256,15 @@ class AircraftType(UnitType[Type[FlyingType]]):
     #: that declare no block.
     property_date_gate: PropertyDateGate = PropertyDateGate()
 
+    #: The air-to-air refueling receiver system fitted to this aircraft (boom
+    #: receptacle or probe), from the data file's ``refueling_system`` key. None if
+    #: the aircraft cannot be refueled in flight.
+    refueling_system: Optional[RefuelingSystem] = None
+
+    #: The receiver systems this aircraft can refuel when flying as a tanker, from
+    #: the data file's ``tanker_refueling_systems`` key.
+    tanker_refueling_systems: frozenset[RefuelingSystem] = frozenset()
+
     _by_name: ClassVar[dict[str, AircraftType]] = {}
     _by_unit_type: ClassVar[dict[type[FlyingType], list[AircraftType]]] = defaultdict(
         list
@@ -293,6 +303,10 @@ class AircraftType(UnitType[Type[FlyingType]]):
 
     def __eq__(self, other: object) -> bool:
         return isinstance(other, AircraftType) and self.variant_id == other.variant_id
+
+    def can_refuel(self, system: RefuelingSystem) -> bool:
+        """True if this aircraft, flying as a tanker, can refuel the given system."""
+        return system in self.tanker_refueling_systems
 
     @classmethod
     def register(cls, unit_type: AircraftType) -> None:
@@ -624,6 +638,10 @@ class AircraftType(UnitType[Type[FlyingType]]):
             use_f15e_waypoint_names=data.get("use_f15e_waypoint_names", False),
             property_date_gate=PropertyDateGate.from_data(
                 data.get("date_gated_properties")
+            ),
+            refueling_system=RefuelingSystem.from_data(data.get("refueling_system")),
+            tanker_refueling_systems=RefuelingSystem.set_from_data(
+                data.get("tanker_refueling_systems")
             ),
         )
 

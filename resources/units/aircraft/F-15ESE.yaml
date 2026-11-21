@@ -55,3 +55,4 @@ laser_codes:
   - property:
       id: Sta8LaserCode
       digits: 3
+refueling_system: boom

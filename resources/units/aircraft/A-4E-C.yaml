@@ -41,3 +41,4 @@ weapon_injections:
     - "{AIM-9J-ON-ADAPTER}"
   5:
     - "{AIM-9J-ON-ADAPTER}"
+refueling_system: probe

@@ -23,3 +23,4 @@ tasks:    # defined in flighttype.py
   TARCAP: 300
   BARCAP: 300
   Armed Recon: 200
+refueling_system: probe

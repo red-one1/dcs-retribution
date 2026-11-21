@@ -41,3 +41,4 @@ altitudes:
 tasks:
   BARCAP: 500
   Escort: 500
+refueling_system: probe

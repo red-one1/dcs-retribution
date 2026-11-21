@@ -4,6 +4,7 @@ from typing import Optional
 
 from game.ato.flighttype import FlightType
 from game.dcs.aircrafttype import AircraftType
+from game.dcs.refuelingsystem import RefuelingSystem
 from game.theater import MissionTarget
 
 
@@ -35,6 +36,10 @@ class ProposedFlight:
     escort_type: Optional[EscortType] = field(default=None)
 
     preferred_type: Optional[AircraftType] = field(default=None)
+
+    #: For tanker flights, the receiver system the tanker must be able to refuel.
+    #: None accepts any tanker.
+    refueling_system: Optional[RefuelingSystem] = field(default=None)
 
     def __str__(self) -> str:
         return f"{self.task} {self.num_aircraft} ship"

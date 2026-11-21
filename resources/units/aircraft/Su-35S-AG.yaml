@@ -31,3 +31,4 @@ tasks:
   OCA/Runway: 650
   SEAD: 500
   Strike: 650
+refueling_system: probe

@@ -8,3 +8,4 @@ variants:
   C-17A: null
 tasks:
   Transport: 150
+refueling_system: boom

@@ -44,3 +44,4 @@ date_gated_properties:
   HelmetMountedDevice:
     HMCS: 2012
     "HMCS + NVG": 2012
+refueling_system: boom

@@ -23,3 +23,4 @@ tasks:
   Strike: 650
   Anti-ship: 490
   DEAD: 290
+refueling_system: probe

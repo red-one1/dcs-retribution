@@ -96,3 +96,4 @@ weapon_injections:  # AGM-154B only works for AI
 date_gated_properties:
   HelmetMountedDevice:
     JHMCS: 2003
+refueling_system: boom

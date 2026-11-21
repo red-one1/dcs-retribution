@@ -25,3 +25,4 @@ tasks:
   OCA/Aircraft: 610
   OCA/Runway: 510
   Strike: 510
+refueling_system: probe

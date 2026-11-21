@@ -39,3 +39,4 @@ tasks:
   TARCAP: 450
 
 has_built_in_ecm: true
+refueling_system: boom

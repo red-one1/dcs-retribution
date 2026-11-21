@@ -23,3 +23,4 @@ altitudes:
   combat: 25000  # Practical strike ingress/egress altitude profile: https://en.wikipedia.org/wiki/Lockheed_F-117_Nighthawk
 tasks:
   Strike: 710
+refueling_system: boom

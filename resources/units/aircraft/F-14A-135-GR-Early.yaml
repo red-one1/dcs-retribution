@@ -63,3 +63,4 @@ tasks:
   SEAD: 90
   Strike: 550
   TARCAP: 520
+refueling_system: probe

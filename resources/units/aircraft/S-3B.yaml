@@ -28,3 +28,4 @@ tasks:
   DEAD: 200
   OCA/Aircraft: 330
   Strike: 370
+refueling_system: probe

@@ -39,3 +39,4 @@ tasks:
   Strike: 1    # current VWV version (v2.3.0) does not have any weapons for Vigilante
   Intercept: 1    # current VWV version (v2.3.0) does not have any weapons for Vigilante
   CAS: 1    # Retribution wants a fallback task
+refueling_system: probe

@@ -12,3 +12,4 @@ altitudes:
 tasks:
   AEW&C: 30
 has_built_in_jamming: true
+refueling_system: boom

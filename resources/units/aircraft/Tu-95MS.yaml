@@ -22,3 +22,4 @@ altitudes:
   combat: 28000  # Evidence: https://en.wikipedia.org/wiki/Tupolev_Tu-95
 tasks:
   Strike: 670
+refueling_system: probe

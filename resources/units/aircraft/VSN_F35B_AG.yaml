@@ -41,3 +41,4 @@ tasks:
   Strike: 600
   
 has_built_in_ecm: true
+refueling_system: probe

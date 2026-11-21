@@ -64,3 +64,5 @@ tasks:
   Recovery: 0
 
 has_built_in_ecm: true
+refueling_system: probe
+tanker_refueling_systems: [probe]

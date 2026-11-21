@@ -31,3 +31,4 @@ tasks:
   OCA/Aircraft: 820
   OCA/Runway: 380
   Strike: 380
+refueling_system: boom

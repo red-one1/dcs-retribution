@@ -6,6 +6,7 @@ from typing import Iterator, Optional, Sequence, TYPE_CHECKING, Any
 
 from game.ato.closestairfields import ObjectiveDistanceCache
 from game.dcs.aircrafttype import AircraftType
+from game.dcs.refuelingsystem import RefuelingSystem
 from .squadrondefloader import SquadronDefLoader
 from ..campaignloader.squadrondefgenerator import SquadronDefGenerator
 from ..factions.faction import Faction
@@ -67,6 +68,7 @@ class AirWing:
         this_turn: bool,
         preferred_type: Optional[AircraftType] = None,
         ignore_range: bool = False,
+        refueling_system: Optional[RefuelingSystem] = None,
     ) -> list[Squadron]:
         airfield_cache = ObjectiveDistanceCache.get_closest_airfields(location)
         best_aircraft = AircraftType.priority_list_for_task(task)
@@ -78,8 +80,13 @@ class AirWing:
             squadrons = [
                 s
                 for s in control_point.squadrons
-                if not preferred_type
-                or s.aircraft.variant_id == preferred_type.variant_id
+                if (
+                    not preferred_type
+                    or s.aircraft.variant_id == preferred_type.variant_id
+                )
+                and (
+                    refueling_system is None or s.aircraft.can_refuel(refueling_system)
+                )
             ]
             for squadron in squadrons:
                 if squadron.can_auto_assign_mission(
@@ -119,9 +126,17 @@ class AirWing:
         this_turn: bool,
         preferred_type: Optional[AircraftType] = None,
         ignore_range: bool = False,
+        refueling_system: Optional[RefuelingSystem] = None,
     ) -> Optional[Squadron]:
         for squadron in self.best_squadrons_for(
-            location, task, size, heli, this_turn, preferred_type, ignore_range
+            location,
+            task,
+            size,
+            heli,
+            this_turn,
+            preferred_type,
+            ignore_range,
+            refueling_system,
         ):
             return squadron
         return None
@@ -142,6 +157,33 @@ class AirWing:
             aircrafts,
             key=lambda ac: best_aircraft_for_task.index(ac),
         )
+
+    def can_auto_plan_tanker_for(self, system: RefuelingSystem) -> bool:
+        """True if any auto-assignable tanker squadron can refuel this system."""
+        from ..ato.flighttype import FlightType
+
+        return any(
+            s.aircraft.can_refuel(system)
+            for s in self.auto_assignable_for_task(FlightType.REFUELING)
+        )
+
+    def receiver_refueling_systems(self) -> set[RefuelingSystem]:
+        """The refueling systems used by the aircraft this air wing has on hand.
+
+        Tanker squadrons are excluded so that a buddy tanker does not create a
+        demand for a tanker of its own.
+        """
+        from ..ato.flighttype import FlightType
+
+        systems: set[RefuelingSystem] = set()
+        for squadron in self.iter_squadrons():
+            system = squadron.aircraft.refueling_system
+            if system is None or squadron.expected_size_next_turn <= 0:
+                continue
+            if squadron.primary_task is FlightType.REFUELING:
+                continue
+            systems.add(system)
+        return systems
 
     def auto_assignable_for_task(self, task: FlightType) -> Iterator[Squadron]:
         for squadron in self.iter_squadrons():

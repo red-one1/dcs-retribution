@@ -18,3 +18,4 @@ variants:
   A400M Atlas: {}
 tasks:
   Transport: 130
+refueling_system: probe

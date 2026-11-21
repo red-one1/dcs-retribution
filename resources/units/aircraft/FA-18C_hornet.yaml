@@ -81,3 +81,4 @@ has_built_in_ecm: true
 date_gated_properties:
   HelmetMountedDevice:
     JHMCS: 2003
+refueling_system: probe

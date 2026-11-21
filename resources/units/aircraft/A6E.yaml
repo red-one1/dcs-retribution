@@ -29,3 +29,5 @@ tasks:
   Strike: 360
   Refueling: 0
   Recovery: 0
+refueling_system: probe
+tanker_refueling_systems: [probe]

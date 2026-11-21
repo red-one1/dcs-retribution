@@ -11,6 +11,7 @@ from typing import Optional, TYPE_CHECKING, Union, Dict
 from game.commander.battlepositions import BattlePositions
 from game.commander.objectivefinder import ObjectiveFinder
 from game.db import GameDb
+from game.dcs.refuelingsystem import RefuelingSystem
 from game.ground_forces.combat_stance import CombatStance
 from game.htn import WorldState
 from game.profiling import MultiEventTracer
@@ -57,7 +58,9 @@ class TheaterState(WorldState["TheaterState"]):
     front_line_stances: dict[FrontLine, Optional[CombatStance]]
     vulnerable_front_lines: list[FrontLine]
     aewc_targets: list[MissionTarget]
-    refueling_targets: list[MissionTarget]
+    #: Theater tanker requirements: where to orbit and which receiver system the
+    #: tanker must support (None for any tanker).
+    refueling_targets: list[tuple[MissionTarget, Optional[RefuelingSystem]]]
     recovery_targets: dict[ControlPoint, int]
     enemy_air_defenses: list[IadsGroundObject]
     threatening_air_defenses: list[Union[IadsGroundObject, NavalGroundObject]]
@@ -154,6 +157,29 @@ class TheaterState(WorldState["TheaterState"]):
             priority_cp=self.priority_cp,
         )
 
+    @staticmethod
+    def _theater_refueling_targets(
+        coalition: Coalition, location: MissionTarget
+    ) -> list[tuple[MissionTarget, Optional[RefuelingSystem]]]:
+        """One theater tanker per receiver system used by the air wing.
+
+        Systems the air wing has no tanker for are skipped, since planning would
+        always fail and only generate futile tanker purchase requests. If nothing
+        needs a specific system, fall back to a single tanker of any type.
+        """
+        air_wing = coalition.air_wing
+        systems = sorted(
+            (
+                s
+                for s in air_wing.receiver_refueling_systems()
+                if air_wing.can_auto_plan_tanker_for(s)
+            ),
+            key=lambda s: s.value,
+        )
+        if not systems:
+            return [(location, None)]
+        return [(location, s) for s in systems]
+
     @classmethod
     def from_game(
         cls, game: Game, player: Player, now: datetime, tracer: MultiEventTracer
@@ -203,7 +229,9 @@ class TheaterState(WorldState["TheaterState"]):
             front_line_stances={f: None for f in finder.front_lines()},
             vulnerable_front_lines=list(finder.front_lines()),
             aewc_targets=list(aewc_targets),
-            refueling_targets=[finder.closest_friendly_control_point()],
+            refueling_targets=cls._theater_refueling_targets(
+                coalition, finder.closest_friendly_control_point()
+            ),
             recovery_targets={cp: 0 for cp in finder.friendly_naval_control_points()},
             enemy_air_defenses=list(finder.enemy_air_defenses()),
             threatening_air_defenses=[],

@@ -22,3 +22,4 @@ tasks:
   Escort: 150
   Fighter sweep: 200
   Intercept: 300
+refueling_system: boom

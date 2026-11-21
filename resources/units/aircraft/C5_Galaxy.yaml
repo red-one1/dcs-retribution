@@ -17,3 +17,4 @@ altitudes:
   combat: 20000  # Practical tactical/arrival altitude for heavy transport ops: https://en.wikipedia.org/wiki/Lockheed_C-5_Galaxy
 tasks:
   Transport: 130
+refueling_system: boom

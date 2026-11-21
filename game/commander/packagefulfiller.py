@@ -12,6 +12,7 @@ from game.ato.package import Package
 from game.commander.missionproposals import EscortType, ProposedFlight, ProposedMission
 from game.commander.packagebuilder import PackageBuilder
 from game.data.doctrine import Doctrine
+from game.dcs.refuelingsystem import RefuelingSystem
 from game.db import Database
 from game.procurement import AircraftProcurementRequest
 from game.profiling import MultiEventTracer
@@ -157,6 +158,38 @@ class PackageFulfiller:
             return self.air_wing_can_plan(FlightType.REFUELING)
         return False
 
+    def plan_package_tankers(
+        self, proposal: ProposedFlight, builder: PackageBuilder, ignore_range: bool
+    ) -> None:
+        """Adds one tanker per receiver system used by the package's flights.
+
+        Tankers are optional support: if no compatible tanker is available the
+        package is planned without it rather than scrubbed.
+        """
+        systems: set[RefuelingSystem] = {
+            f.unit_type.refueling_system
+            for f in builder.package.flights
+            if f.flight_type is not FlightType.REFUELING
+            and f.unit_type.refueling_system is not None
+        }
+        for system in sorted(systems, key=lambda s: s.value):
+            if any(
+                f.flight_type is FlightType.REFUELING and f.unit_type.can_refuel(system)
+                for f in builder.package.flights
+            ):
+                continue
+            if not self.air_wing.can_auto_plan_tanker_for(system):
+                continue
+            builder.plan_flight(
+                ProposedFlight(
+                    FlightType.REFUELING,
+                    proposal.num_aircraft,
+                    escort_type=EscortType.Refuel,
+                    refueling_system=system,
+                ),
+                ignore_range,
+            )
+
     def plan_mission(
         self,
         mission: ProposedMission,
@@ -226,6 +259,9 @@ class PackageFulfiller:
             with tracer.trace("Flight plan population"):
                 flight.recreate_flight_plan()
 
+        refuel_escorts = [e for e in escorts if e.escort_type is EscortType.Refuel]
+        escorts = [e for e in escorts if e.escort_type is not EscortType.Refuel]
+
         needed_escorts = self.check_needed_escorts(builder)
         for escort in escorts:
             # This list was generated from the not None set, so this should be
@@ -246,6 +282,10 @@ class PackageFulfiller:
                 mission, builder, missing_types, escorts, purchase_multiplier
             )
             return None
+
+        if refuel_escorts:
+            with tracer.trace("Flight planning"):
+                self.plan_package_tankers(refuel_escorts[0], builder, ignore_range)
 
         package = builder.build()
         # Add flight plans for escorts.

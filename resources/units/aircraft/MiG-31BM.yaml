@@ -26,3 +26,4 @@ tasks:
   TARCAP: 450
   SEAD: 150
   SEAD Escort: 150
+refueling_system: probe

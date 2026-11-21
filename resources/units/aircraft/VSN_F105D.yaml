@@ -29,3 +29,4 @@ tasks:
   OCA/Runway: 200
   Strike: 50
   TARCAP: 250
+refueling_system: boom

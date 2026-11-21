@@ -20,3 +20,4 @@ altitudes:
   combat: 18000  # support mission altitude: https://en.wikipedia.org/wiki/KC-135_Stratotanker_MPRS
 tasks:
   Refueling: 40
+tanker_refueling_systems: [probe]

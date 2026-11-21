@@ -12,3 +12,4 @@ altitudes:
   combat: 18000  # support mission altitude: https://en.wikipedia.org/wiki/IL-78M
 tasks:
   Refueling: 30
+tanker_refueling_systems: [probe]

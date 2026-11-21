@@ -20,3 +20,4 @@ tasks:
   Fighter sweep: 260
   Intercept: 260
   TARCAP: 260
+refueling_system: probe

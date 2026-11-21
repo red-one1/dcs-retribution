@@ -26,3 +26,4 @@ tasks:
   SEAD: 110
   SEAD Escort: 110
   Strike: 360
+refueling_system: probe

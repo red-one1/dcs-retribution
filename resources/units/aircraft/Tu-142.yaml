@@ -20,3 +20,4 @@ altitudes:
   combat: 15000  # Evidence: https://en.wikipedia.org/wiki/Tu_142_Bear_F
 tasks:
   Anti-ship: 180
+refueling_system: probe

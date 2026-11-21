@@ -34,3 +34,4 @@ tasks:
   OCA/Runway: 350
   Strike: 350
   TARCAP: 220
+refueling_system: probe

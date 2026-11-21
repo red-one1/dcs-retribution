@@ -44,3 +44,4 @@ tasks:
   SEAD: 600
   SEAD Escort: 550
   SEAD Sweep: 500
+refueling_system: probe

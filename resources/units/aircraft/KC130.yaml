@@ -18,3 +18,4 @@ altitudes:
   combat: 18000  # support mission altitude: https://en.wikipedia.org/wiki/KC-130
 tasks:
   Refueling: 10
+tanker_refueling_systems: [probe]
