@@ -13,7 +13,7 @@ from dcs.datalinks.datalink import DataLinkType
 from dcs.datalinks.datalinkbase import DataLinkSettingsWithFlightLead
 from dcs.datalinks.link16 import Link16Network, ViperLink16NetworkMemberLink
 from dcs.mission import Mission
-from dcs.task import RunScript
+from dcs.task import RunScript, SwitchWaypoint
 from dcs.terrain.terrain import NoParkingSlotError
 from dcs.triggers import TriggerOnce, Event
 from dcs.unit import Skill
@@ -148,7 +148,8 @@ class AircraftGenerator:
             logging.info(f"Generating package for target: {package.target.name}")
             if not package.flights:
                 continue
-            for flight in package.flights:
+            generated: list[Tuple[Flight, FlyingGroup[Any]]] = []
+            for flight in self._flights_in_generation_order(package):
                 if flight.alive and not isinstance(flight.state, Completed):
                     if not flight.squadron.location.runway_is_operational():
                         logging.warning(
@@ -162,6 +163,7 @@ class AircraftGenerator:
                         flight, country, dynamic_runways
                     )
                     self.unit_map.add_aircraft(group, flight)
+                    generated.append((flight, group))
             if (
                 package.primary_flight is not None
                 and package.primary_flight.flight_plan.is_formation(
@@ -173,17 +175,36 @@ class AircraftGenerator:
                 splittrigger.add_condition(Or())
                 splittrigger.add_condition(FlagIsFalse(flag=f"split-{id(package)}"))
                 splittrigger.add_condition(GroupDead(package.primary_flight.group_id))
-                for flight in package.flights:
-                    if flight.flight_type in [
-                        FlightType.ESCORT,
-                        FlightType.SEAD_ESCORT,
-                    ]:
-                        splittrigger.add_action(AITaskPush(flight.group_id, 1))
+                for flight, group in generated:
+                    if not flight.flight_type.is_escort_type:
+                        continue
+                    action_index = self._split_switch_action_index(group)
+                    if action_index is not None:
+                        splittrigger.add_action(AITaskPush(group.id, action_index))
                 if len(splittrigger.actions) > 0:
                     self.mission.triggerrules.triggers.append(splittrigger)
 
         # at this point all flights were generated, so now start setting up datalink...
         self._link_datalink_on_package_level_and_awacs()
+
+    @staticmethod
+    def _flights_in_generation_order(package: Package) -> List[Flight]:
+        # Escort tasks, the escort leash and the split trigger reference the primary
+        # flight's DCS group ID, which is only assigned when that flight is generated.
+        primary = package.primary_flight
+        return sorted(package.flights, key=lambda f: f is not primary)
+
+    @staticmethod
+    def _split_switch_action_index(group: FlyingGroup[Any]) -> int | None:
+        """Returns the 1-based index of the escort's split SwitchWaypoint action.
+
+        Other triggered actions (e.g. the StartCommand of a delayed cold start) may
+        precede it, so the index can't be assumed.
+        """
+        for index in range(len(group.tasks), 0, -1):
+            if isinstance(group.tasks[index - 1], SwitchWaypoint):
+                return index
+        return None
 
     def _link_datalink_on_package_level_and_awacs(self) -> None:
         for _, flights in self.mission_data.packages.items():

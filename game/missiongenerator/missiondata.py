@@ -78,6 +78,12 @@ class EscortInfo:
     escort_group_id: int
     escorted_group_id: int
     engagement_range_meters: int
+    # The leash only applies between the escort's JOIN (join_flag set) and the package
+    # split (split_flag set); on_task_roe is restored whenever the escort is in range.
+    join_flag: str
+    split_flag: str
+    on_task_roe: int
+    off_task_roe: int
 
 
 @dataclass

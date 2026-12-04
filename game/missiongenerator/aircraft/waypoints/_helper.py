@@ -1,10 +1,31 @@
 from dcs import Mission
 from dcs.action import SetFlag
 from dcs.condition import TimeAfter
-from dcs.task import ControlledTask
+from dcs.task import ControlledTask, OptROE
 from dcs.triggers import TriggerOnce, Event
 
-from game.ato import Package
+from game.ato import FlightType, Package
+
+# ROE of escorts while not escorting: in transit, holding, and after the package split.
+ESCORT_OFF_TASK_ROE = OptROE.Values.OpenFire
+
+
+def escort_on_task_roe(flight_type: FlightType) -> int:
+    """ROE of an escort from its JOIN until the package splits.
+
+    OpenFire only allows targets designated by the group's tasks, and the DCS Escort task
+    only designates threats to the escorted group, which leaves fighter escorts passive.
+    Fighter escorts instead engage any air threat they detect, still prioritising the
+    escort task's threat types, while the escort leash keeps them near the package.
+    """
+    if flight_type == FlightType.ESCORT:
+        return OptROE.Values.OpenFireWeaponFree
+    return ESCORT_OFF_TASK_ROE
+
+
+def escort_join_flag(group_id: int) -> str:
+    """User flag set once the escort group starts escorting at its JOIN waypoint."""
+    return f"escort-join-{group_id}"
 
 
 def create_stop_orbit_trigger(

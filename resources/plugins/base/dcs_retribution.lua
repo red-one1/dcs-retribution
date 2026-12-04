@@ -217,8 +217,21 @@ dirty_state = true
 write_state_error_handling()
 
 -- Escort leash
--- Escorts are kept within their engagement range relative to the escorted group.
+-- Escorts are kept within their engagement range relative to the escorted group while they
+-- are escorting, i.e. from the escort's JOIN waypoint until the package splits.
 -- This is driven by the mission-injected dcsRetribution.Escorts table.
+
+-- The DCS Escort task only disengages once the escorted group is more than 1.5x the
+-- engagement range away, so leashing any tighter would hold fire on threats the escort
+-- is legitimately engaging.
+local ESCORT_LEASH_RANGE_FACTOR = 1.5
+
+-- Escort group IDs whose ROE is currently managed by the leash.
+local escort_leash_on_task = {}
+
+local function escort_leash_flag_set(name)
+    return name ~= nil and trigger.misc.getUserFlag(name) ~= 0
+end
 
 local function escort_leash_get_group(id)
     local group_id = tonumber(id)
@@ -249,11 +262,14 @@ local function escort_leash_update()
     for _, pair in pairs(dcsRetribution.Escorts) do
         local escort_group = escort_leash_get_group(pair.escortGroupId)
         local escorted_group = escort_leash_get_group(pair.escortedGroupId)
+        local on_task_roe = tonumber(pair.onTaskRoe) or AI.Option.Air.val.ROE.OPEN_FIRE
+        local off_task_roe = tonumber(pair.offTaskRoe) or AI.Option.Air.val.ROE.OPEN_FIRE
+        local on_task = escorted_group ~= nil
+            and escort_leash_flag_set(pair.joinFlag)
+            and not escort_leash_flag_set(pair.splitFlag)
 
-        -- If the escorted group no longer exists (dead/despawned), ensure escort isn't stuck.
-        if escort_group and not escorted_group then
-            escort_leash_set_roe(escort_group, AI.Option.Air.val.ROE.OPEN_FIRE)
-        elseif escort_group and escorted_group then
+        if escort_group and on_task then
+            escort_leash_on_task[pair.escortGroupId] = true
             local escort_unit = escort_group:getUnit(1)
             local escorted_unit = escorted_group:getUnit(1)
             if escort_unit and escorted_unit then
@@ -263,13 +279,18 @@ local function escort_leash_update()
                 local dz = escort_pos.z - escorted_pos.z
                 local distance = math.sqrt(dx * dx + dz * dz)
 
-                local max_dist = tonumber(pair.engagementRangeMeters) or 0
+                local max_dist = (tonumber(pair.engagementRangeMeters) or 0) * ESCORT_LEASH_RANGE_FACTOR
                 if max_dist > 0 and distance > max_dist then
                     escort_leash_set_roe(escort_group, AI.Option.Air.val.ROE.RETURN_FIRE)
                 else
-                    escort_leash_set_roe(escort_group, AI.Option.Air.val.ROE.OPEN_FIRE)
+                    escort_leash_set_roe(escort_group, on_task_roe)
                 end
             end
+        elseif escort_group and escort_leash_on_task[pair.escortGroupId] then
+            -- Escort task over (package split or escorted group dead): restore the
+            -- transit ROE once so the escort isn't stuck on the leash's last setting.
+            escort_leash_on_task[pair.escortGroupId] = nil
+            escort_leash_set_roe(escort_group, off_task_roe)
         end
     end
 

@@ -46,6 +46,7 @@ from game.ato.flightplans.shiprecoverytanker import RecoveryTankerFlightPlan
 from game.ato.flightplans.theaterrefueling import TheaterRefuelingFlightPlan
 from game.missiongenerator.missiondata import MissionData
 from game.utils import nautical_miles, knots, feet
+from .waypoints._helper import ESCORT_OFF_TASK_ROE
 
 
 class AircraftBehavior:
@@ -449,7 +450,7 @@ class AircraftBehavior:
     def configure_escort(self, group: FlyingGroup[Any], flight: Flight) -> None:
         self.configure_task(flight, group, Escort)
         self.configure_behavior(
-            flight, group, roe=OptROE.Values.OpenFire, restrict_jettison=True
+            flight, group, roe=ESCORT_OFF_TASK_ROE, restrict_jettison=True
         )
 
     def configure_sead_escort(self, group: FlyingGroup[Any], flight: Flight) -> None:
@@ -457,7 +458,7 @@ class AircraftBehavior:
         self.configure_behavior(
             flight,
             group,
-            roe=OptROE.Values.OpenFire,
+            roe=ESCORT_OFF_TASK_ROE,
             # Guided includes ARMs and TALDs (among other things, but those are the useful
             # weapons for SEAD).
             rtb_winchester=OptRTBOnOutOfAmmo.Values.Guided,

@@ -36,6 +36,11 @@ from .aircraftpainter import AircraftPainter
 from .bingoestimator import BingoEstimator
 from .flightdata import FlightData
 from .waypoints import WaypointGenerator
+from .waypoints._helper import (
+    ESCORT_OFF_TASK_ROE,
+    escort_join_flag,
+    escort_on_task_roe,
+)
 from ...ato.flightmember import FlightMember
 from ...ato.flightplans.aewc import AewcFlightPlan
 from ...ato.flightplans.packagerefueling import PackageRefuelingFlightPlan
@@ -204,6 +209,10 @@ class FlightGroupConfigurator:
                 escort_group_id=escort_group_id,
                 escorted_group_id=escorted_group_id,
                 engagement_range_meters=int(engagement_range),
+                join_flag=escort_join_flag(escort_group_id),
+                split_flag=f"split-{id(self.flight.package)}",
+                on_task_roe=escort_on_task_roe(self.flight.flight_type),
+                off_task_roe=ESCORT_OFF_TASK_ROE,
             )
         )
 

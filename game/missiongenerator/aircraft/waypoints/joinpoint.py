@@ -7,6 +7,8 @@ from dcs.task import (
     EscortTaskAction,
     OptECMUsing,
     OptFormation,
+    OptROE,
+    RunScript,
     Targets,
     SetUnlimitedFuelCommand,
 )
@@ -15,6 +17,7 @@ from game.ato import FlightType
 from game.data.doctrine import Doctrine
 from game.theater import NavalControlPoint
 from game.utils import nautical_miles, feet
+from ._helper import escort_join_flag, escort_on_task_roe
 from .pydcswaypointbuilder import PydcsWaypointBuilder
 
 
@@ -40,6 +43,7 @@ class JoinPointBuilder(PydcsWaypointBuilder):
             targets = [
                 Targets.All.Air.Planes.Fighters.id,
                 Targets.All.Air.Planes.MultiroleFighters.id,
+                Targets.All.Air.Planes.Interceptors.id,
             ]
             if self.flight.is_helo:
                 targets = [
@@ -128,6 +132,14 @@ class JoinPointBuilder(PydcsWaypointBuilder):
         group_id = None
         if self.package.primary_flight is not None:
             group_id = self.package.primary_flight.group_id
+
+        # Waypoint actions run in order and the Escort task lasts until the package
+        # splits, so anything that should apply while escorting must come before it.
+        waypoint.tasks.append(OptROE(escort_on_task_roe(self.flight.flight_type)))
+        join_flag = escort_join_flag(self.group.id)
+        waypoint.tasks.append(
+            RunScript(f'trigger.action.setUserFlag("{join_flag}", true)')
+        )
 
         escort = ControlledTask(
             EscortTaskAction(

@@ -290,6 +290,10 @@ class LuaGenerator:
             escort_item.add_key_value(
                 "engagementRangeMeters", str(escort.engagement_range_meters)
             )
+            escort_item.add_key_value("joinFlag", escort.join_flag)
+            escort_item.add_key_value("splitFlag", escort.split_flag)
+            escort_item.add_key_value("onTaskRoe", str(escort.on_task_roe))
+            escort_item.add_key_value("offTaskRoe", str(escort.off_task_roe))
 
         trigger = TriggerStart(comment="Set DCS Retribution data")
         trigger.add_action(DoScript(String(lua_data.create_operations_lua())))

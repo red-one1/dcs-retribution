@@ -2,6 +2,7 @@ from dcs.point import MovingPoint
 from dcs.task import (
     OptECMUsing,
     OptFormation,
+    OptROE,
     SetUnlimitedFuelCommand,
     SwitchWaypoint,
     RunScript,
@@ -9,6 +10,7 @@ from dcs.task import (
 
 from game.ato import FlightType
 from game.utils import knots
+from ._helper import ESCORT_OFF_TASK_ROE
 from .pydcswaypointbuilder import PydcsWaypointBuilder
 
 
@@ -42,18 +44,22 @@ class SplitPointBuilder(PydcsWaypointBuilder):
                 f'trigger.action.setUserFlag("split-{id(self.package)}", true)'
             )
             waypoint.tasks.append(script)
+            return
 
-        elif self.flight.flight_type in [
+        if self.flight.flight_type.is_escort_type:
+            waypoint.tasks.append(OptROE(ESCORT_OFF_TASK_ROE))
+            # Pushed by the package split trigger (see AircraftGenerator) once the
+            # escort task ends, so the escort proceeds from its own split point instead
+            # of resuming its route at ESCORT HOLD, back near the target.
+            index = len(self.group.points)
+            self.group.add_trigger_action(SwitchWaypoint(None, index))
+
+        if self.flight.flight_type in [
             FlightType.SEAD_SWEEP,
             FlightType.SEAD,
             FlightType.SEAD_ESCORT,
             FlightType.DEAD,
         ]:
-            if self.flight.flight_type == FlightType.SEAD_ESCORT:
-                # Moved previous escort split tasks
-                if self.flight.flight_type.is_escort_type:
-                    index = len(self.group.points)
-                    self.group.add_trigger_action(SwitchWaypoint(None, index))
             settings = self.flight.coalition.game.settings
             ai_jammer = settings.plugin_option("ewrj.ai_jammer_enabled")
             if settings.plugins.get("ewrj") and ai_jammer:
